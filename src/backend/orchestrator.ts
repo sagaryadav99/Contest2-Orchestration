@@ -1,9 +1,14 @@
-import type { Workflow } from "../types/workflow"
-import { getWorkflow, setWorkflow } from "./workflow-store"
-import { getReadySteps } from "./dag"
-import { stepQueue } from "../queue/step-queue"
-import { resultQueue } from "../queue/result-queue"
-import { podManager } from "../pod-manager/pod-manager"
+import type {
+  StepState,
+  StepStatus,
+  Workflow,
+  WorkflowState,
+} from "../types/workflow";
+import { getWorkflow, setWorkflow } from "./workflow-store";
+import { getReadySteps } from "./dag";
+import { stepQueue } from "../queue/step-queue";
+import { resultQueue } from "../queue/result-queue";
+import { podManager } from "../pod-manager/pod-manager";
 
 /**
  * TODO: Implement this class.
@@ -37,19 +42,39 @@ import { podManager } from "../pod-manager/pod-manager"
  */
 export class Orchestrator {
   async submitWorkflow(workflow: Workflow): Promise<void> {
-    void workflow
-    void getWorkflow
-    void setWorkflow
-    void getReadySteps
-    void stepQueue
-    throw new Error("TODO: implement submitWorkflow")
+    const stateObj: Record<string, StepState> = {};
+    for (const el of workflow.steps) {
+      stateObj[el.id] = { stepId: el.id, status: "PENDING", podId: null };
+    }
+    const workflowstate: WorkflowState = {
+      workflowId: workflow.workflowId,
+      status: "pending",
+      steps: workflow.steps,
+      stepState: stateObj,
+    };
+    setWorkflow(workflow.workflowId, workflowstate);
+    const currentWorkFlow = getWorkflow(workflow.workflowId);
+    const currentstepState: Record<string, StepStatus> = {};
+    for (const el in currentWorkFlow!.stepState) {
+      currentstepState[el] = currentWorkFlow!.stepState[el].status;
+    }
+    const stepstoExecute = getReadySteps(workflow.steps, currentstepState);
+    console.log(getWorkflow(workflow.workflowId));
+    for (const el of stepstoExecute) {
+      stepQueue.enqueue({
+        stepId: el.id,
+        workflowId: workflow.workflowId,
+        command: el.command,
+        enqueuedAt: Number(new Date()),
+      });
+    }
   }
 
   async start(): Promise<void> {
-    void resultQueue
-    void podManager
-    throw new Error("TODO: implement start")
+    void resultQueue;
+    void podManager;
+    throw new Error("TODO: implement start");
   }
 }
 
-export const orchestrator = new Orchestrator()
+export const orchestrator = new Orchestrator();
